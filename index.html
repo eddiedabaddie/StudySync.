@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>StudySync</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="./icon.png">
+  <link rel="apple-touch-icon" href="./icon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon.png">
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#1f4ed8">
+</head>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #eef3ff;
+      margin: 0;
+      padding: 0;
+      padding-top:env(safe-area-inset-top);
+      padding-bottom:env(safe-area-insert-bottom);
+      min-height:100vh;
+      overflow-x:hidden;
+      overflow-y: auto;
+    }
+
+    header {
+      background: #1f4ed8;
+      color: white;
+      text-align:center;
+      padding:25px 15px;
+    }
+    header h1{
+      font-size:32px;
+    }
+    header p{
+      font-size:18px;
+    }
+
+    .container {
+      width:95%;
+      max-width:500px;
+      margin:auto;
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      box-sizing:border-box;
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 14px;
+      margin: 10px 0;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      box-sizing: border-box;
+      font-size:17px;
+    }
+
+    button {
+      background: #1f4ed8;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background: #163bb0;
+    }
+
+    .task {
+      width:100%;
+      margin-bottom:15px;
+      background: #f3f6ff;
+      padding: 15px;
+      margin: 10px 0;
+      border-left: 5px solid #1f4ed8;
+      border-radius: 12px;
+      box-sizing: border-box;
+    }
+
+    .share {
+      background: #e8fff0;
+      padding: 10px;
+      border-radius: 8px;
+      margin-top: 10px;
+      display: none;
+    }
+    .done{
+      background:#dff6dd;
+      border-left:6px solid green;
+      opacity:0.85;
+    }
+    .done h3{
+      text-decoration: line-through;
+      color: green;
+    }
+    .dashboard {
+  background: #f3f6ff;
+  padding: 15px;
+  border-radius: 18px;
+  margin-bottom: 20px;
+    }
+
+    .stats div {
+  background: white;
+  padding: 12px;
+  margin: 8px 0;
+  border-radius: 12px;
+    }
+
+    .next-deadline {
+  background: #fff3cd;
+  padding: 12px;
+  border-radius: 12px;
+  margin-top: 12px;
+    }
+
+    .button-grid{
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap:12px;
+      margin-top: 15px;
+    }
+    
+    .button-grid button{
+      width: 100%;
+      margin: 0;
+    }
+    
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>StudySync</h1>
+  <p>Assignment and Exam Tracker</p>
+</header>
+
+<div class="container">
+  <div class="dashboard">
+  <h2>👋 Welcome</h2>
+  <p id="greeting"></p>
+
+  <div class="stats">
+    <div> Assignments: <b id="assignmentCount">0</b></div>
+    <div> Exams: <b id="examCount">0</b></div>
+    <div> Completed: <b id="completedCount">0</b></div>
+  </div>
+
+  <div class="next-deadline">
+    <h3> Next Deadline</h3>
+    <p id="nextDeadline">No upcoming deadlines</p>
+  </div>
+</div>
+  <h2>Add New Task</h2>
+
+  <select id="taskType">
+    <option value="Assignment">Assignment</option>
+    <option value="Exam">Exam</option>
+    <option value="Reminder">Reminder</option>
+  </select>
+
+  <input type="text" id="title" placeholder="Task title">
+  <input type="text" id="subject" placeholder="Subject">
+  <input type="date" id="date">
+  <input type="time" id="time">
+
+  <div class="button-grid">
+
+    <button onclick="addTask()"> Save Task</button>
+
+    <button onclick="completeSelectedTask()"> Complete Task</button>
+
+    <button onclick="showUpcoming()"> Upcoming</button>
+
+    <button onclick="filterTasks('All')"> All Tasks</button>
+
+    <button onclick="filterTasks('Completed')"> Completed</button>
+
+    <button onclick="filterTasks('Assignment')">Assignments</button>
+    
+    <button onclick="filterTasks('Exam')">Exams</button>
+    
+    <button onclick="shareApp()"> Share App</button>
+
+  <div class="share" id="shareBox">
+    <b>Share this app link:</b>
+    <p id="shareLink"></p>
+  </div>
+
+  <h2>Saved Tasks</h2>
+  <div id="taskList"></div>
+</div>
+
+<script>
+  let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+  if ("Notification" in window) {
+    Notification.requestPermission();
+  }
+
+  function addTask() {
+    let type = document.getElementById("taskType").value;
+    let title = document.getElementById("title").value;
+    let subject = document.getElementById("subject").value;
+    let date = document.getElementById("date").value;
+    let time = document.getElementById("time").value;
+
+    if (title === "" || date === "" || time === "") {
+      alert("Please fill in the task title, date, and time.");
+      return;
+    }
+
+    let task = {
+      type: type,
+      title: title,
+      subject: subject,
+      date: date,
+      time: time,
+      completed: false
+    };
+
+    tasks.push(task);
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+
+    alert(type + " saved successfully");
+
+    clearInputs();
+    displayTasks();
+    updateDashboard();
+    sendNotification(task);
+  }
+
+function displayTasks() {
+  let taskList = document.getElementById("taskList");
+  taskList.innerHTML = "";
+
+  let filteredTasks = tasks.filter(function(task) {
+    if (currentFilter === "All") return true;
+    if (currentFilter === "Completed") return task.completed;
+    return task.type === currentFilter;
+  });
+
+  if (filteredTasks.length === 0) {
+    taskList.innerHTML = "<p>No tasks available.</p>";
+    return;
+  }
+
+  filteredTasks.forEach(function(task, index) {
+    let realIndex = tasks.indexOf(task);
+
+    taskList.innerHTML += `
+      <div class="task ${task.completed ? "done" : ""}">
+        <h3>${task.completed ? "✅" : "📌"} ${task.title}</h3>
+        <p><b>Type:</b> ${task.type}</p>
+        <p><b>Subject:</b> ${task.subject}</p>
+        <p><b>Date:</b> ${task.date}</p>
+        <p><b>Time:</b> ${task.time}</p>
+
+        <button onclick="completeTask(${realIndex})">
+          ${task.completed ? "Completed" : "✓ Complete"}
+        </button>
+
+        <button onclick="editTask(${realIndex})">Edit</button>
+        <button onclick="deleteTask(${realIndex})">Delete</button>
+      </div>
+    `;
+  });
+}
+  
+  function showUpcoming() {
+    tasks.sort(function(a, b) {
+      return new Date(a.date + " " + a.time) - new Date(b.date + " " + b.time);
+    });
+
+    displayTasks();
+    alert("Upcoming deadlines are now shown first.");
+  }
+
+  function sendNotification(task) {
+  if ("Notification" in window && Notification.permission === "granted") {
+    new Notification("🔔 " + task.type + " Reminder", {
+      body: task.title + " is due on " + task.date + " at " + task.time,
+      icon: "icon.png"
+    });
+  }
+}
+
+  function shareApp() {
+    let link = window.location.href;
+    document.getElementById("shareBox").style.display = "block";
+    document.getElementById("shareLink").innerText = link;
+
+    if (navigator.share) {
+      navigator.share({
+        title: "StudySync",
+        text: "Use this app to track assignments, exams and reminders.",
+        url: link
+      });
+    }
+  }
+
+  function clearInputs() {
+    document.getElementById("title").value = "";
+    document.getElementById("subject").value = "";
+    document.getElementById("date").value = "";
+    document.getElementById("time").value = "";
+  }
+
+  removeOldCompletedTasks();
+  displayTasks();
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("service-worker.js");
+}
+if ('serviceWorker' in navigator) {
+
+    navigator.serviceWorker.register("service-worker.js")
+
+    .then(() => {
+
+        console.log("StudySync installed.");
+
+    });
+
+}
+function completeTask(index){
+  tasks[index].completed = true;
+  tasks[index].completedDate= new Date().toISOString();
+
+  localStorage.setItem("tasks", JSON.stringify(tasks));
+  displayTasks();
+  updateDashboard();
+}
+function removeOldCompletedTasks() {
+  const today = new Date();
+
+  tasks = tasks.filter(function(task) {
+    if (!task.completed) {
+      return true;
+    }
+
+    const completedDate = new Date(task.completedDate);
+    const daysPassed = (today - completedDate) / (1000 * 60 * 24);
+
+    return daysPassed < 3;
+  });
+  localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+function filterTasks(filter) {
+  currentFilter = filter;
+  displayTasks();
+}
+
+function deleteTask(index) {
+  if (confirm("Are you sure you want to delete this task?")) {
+    tasks.splice(index, 1);
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+    displayTasks();
+    updateDashboard();
+  }
+}
+
+function editTask(index) {
+  let task = tasks[index];
+
+  document.getElementById("taskType").value = task.type;
+  document.getElementById("title").value = task.title;
+  document.getElementById("subject").value = task.subject;
+  document.getElementById("date").value = task.date;
+  document.getElementById("time").value = task.time;
+
+  tasks.splice(index, 1);
+  localStorage.setItem("tasks", JSON.stringify(tasks));
+  displayTasks();
+
+  alert("Edit the task details, then press Save Task again.");
+}
+
+function updateDashboard() {
+  document.getElementById("assignmentCount").innerText =
+    tasks.filter(task => task.type === "Assignment").length;
+
+  document.getElementById("examCount").innerText =
+    tasks.filter(task => task.type === "Exam").length;
+
+  document.getElementById("reminderCount").innerText =
+    tasks.filter(task => task.type === "Reminder").length;
+
+  document.getElementById("completedCount").innerText =
+    tasks.filter(task => task.completed).length;
+
+  let hour = new Date().getHours();
+  let greeting = "Good Morning!";
+
+  if (hour >= 12 && hour < 18) {
+    greeting = "Good Afternoon!";
+  } else if (hour >= 18) {
+    greeting = "Good Evening!";
+  }
+
+  document.getElementById("greeting").innerText = greeting;
+
+  let upcoming = tasks
+    .filter(task => !task.completed)
+    .sort((a, b) => new Date(a.date + " " + a.time) - new Date(b.date + " " + b.time));
+
+  if (upcoming.length > 0) {
+    let next = upcoming[0];
+    document.getElementById("nextDeadline").innerText =
+      next.title + " - " + next.date + " at " + next.time;
+  } else {
+    document.getElementById("nextDeadline").innerText = "No upcoming deadlines";
+  }
+}
+</script>
+
+</body>
+</html>
